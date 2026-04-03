@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>TRIPSYNC AI ✈️</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- jsQR for QR decoding -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+
+<body>
+
+  <!-- ═══════════════════ PRELOADER ═══════════════════ -->
+  <div id="preloader" class="hidden" style="
+  position:fixed;inset:0;background:#060d1f;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;">
+    <div
+      style="width:64px;height:64px;border-radius:50%;border:4px solid rgba(0,185,245,.15);border-top-color:#00b9f5;animation:spin .8s linear infinite">
+    </div>
+    <div style="font-size:1.2rem;font-weight:800;letter-spacing:1px;color:#fff">
+      <span style="color:#00b9f5">TRIP</span>SYNC <span style="color:#f59e0b">AI</span>
+    </div>
+    <div style="font-size:.78rem;color:#7c85a8;letter-spacing:.5px">Loading your wallet...</div>
+    <style>
+      #preloader.hidden {
+        display: none !important
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg)
+        }
+      }
+    </style>
+  </div>
+
+  <!-- ═══════════════════ GATE / LOGIN ═══════════════════ -->
+  <div id="gateScreen">
+    <div class="gate-orb go1"></div>
+    <div class="gate-orb go2"></div>
+    <div class="gate-orb go3"></div>
+    <div class="gate-card">
+      <div class="gate-logo">
+        <span class="logo-pay">TRIP</span><span class="logo-tm">SYNC</span>
+        <span class="logo-sub">AI Trip ✈️ — Smart Group Finance</span>
+      </div>
+      <div class="gate-divider"></div>
+      <div class="fg" style="text-align:center; margin-bottom: 1.5rem;">
+        <div style="font-size: 0.85rem; color: var(--mut); margin-bottom: 0.4rem;">Logged in as</div>
+        <div style="font-size: 1.15rem; font-weight: 700; color: var(--pc); letter-spacing: 0.5px;">Rahul Sharma (Admin)
+        </div>
+      </div>
+
+      <input type="hidden" id="loginUser" value="rahul">
+      <input type="hidden" id="loginCode" value="RAHUL2025">
+
+      <button class="btn btn-primary btn-full" onclick="doLogin()" id="loginBtn" style="margin-bottom: 0.8rem;">
+        Enter TRIPSYNC AI Wallet →
+      </button>
+      <a href="mobile.html" class="btn btn-mobile-link btn-full">
+        Experience in Mobile Mode !
+      </a>
+      <div class="gate-err" id="loginErr"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ APP SHELL ═══════════════════════ -->
+  <div id="appShell" class="hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-brand">
+        <span class="logo-pay">TRIP</span><span class="logo-tm">SYNC</span>
+        <span class="trip-tag">AI Trip</span>
+      </div>
+      <div class="user-pill" id="sbUser">Loading...</div>
+      <nav class="sidenav">
+        <div class="nitem active" data-p="dashboard" onclick="nav('dashboard')"><span class="ni">🏠</span> Dashboard
+        </div>
+        <div class="nitem" data-p="trips" onclick="nav('trips')"> <span class="ni">🗺️</span> My Trips</div>
+        <div class="nitem" data-p="create" onclick="nav('create')"> <span class="ni">➕</span> New Trip</div>
+        <div class="nitem" data-p="wallet" onclick="nav('wallet')"> <span class="ni">👛</span> Shared Wallet</div>
+        <div class="nitem" data-p="txns" onclick="nav('txns')"> <span class="ni">💳</span> Transactions</div>
+        <div class="nitem" data-p="reports" onclick="nav('reports')"> <span class="ni">📊</span> AI Reports</div>
+        <div class="nitem" data-p="advisor" onclick="nav('advisor')"> <span class="ni">🤖</span> AI Advisor</div>
+        <div class="nitem" onclick="window.location.href='mobile.html'"> <span class="ni">📱</span> Mobile Mode</div>
+      </nav>
+      <div class="sb-btm">
+        <div style="font-size:.68rem;color:var(--mut);text-align:center;padding:.2rem 0" id="sb-db-status">○ Offline
+          mode</div>
+        <button class="btn-logout" onclick="logout()">⎋ Logout</button>
+      </div>
+    </aside>
+
+    <button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+
+    <main class="main-content">
+
+      <!-- ── DASHBOARD ── -->
+      <section id="page-dashboard" class="page active">
+        <div class="ph">
+          <div>
+            <div class="ph-title">Welcome, <span id="greetName">Traveller</span> 👋</div>
+            <div class="ph-sub">Your active trip at a glance</div>
+          </div>
+          <div style="display:flex;gap:.8rem;align-items:center">
+            <a href="mobile.html" class="btn btn-secondary btn-sm"
+              style="background:rgba(243,156,18,0.1); border-color:rgba(243,156,18,0.3); color:var(--po); font-weight: 700;">📱
+              Experience Mobile Mode</a>
+            <div class="hbadge" id="dash-status-badge">Loading...</div>
+          </div>
+        </div>
+
+        <div id="dash-cfg-warn" class="cfg-banner hidden">
+          ⚠️ <span>Add your Supabase URL & Anon Key and Gemini API Key in <b>config.js</b> to unlock real data & AI
+            features. App running on demo data.</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-ico" style="background:rgba(0,185,245,.15)">✈️</div>
+            <div class="kpi-val" id="kpi-trips">—</div>
+            <div class="kpi-lbl">Total Trips</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-ico" style="background:rgba(243,156,18,.15)">👥</div>
+            <div class="kpi-val" id="kpi-members">4</div>
+            <div class="kpi-lbl">Group Members</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-ico" style="background:rgba(34,197,94,.15)">💰</div>
+            <div class="kpi-val" id="kpi-wallet">—</div>
+            <div class="kpi-lbl">Wallet Balance</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-ico" style="background:rgba(239,68,68,.15)">📉</div>
+            <div class="kpi-val" id="kpi-spent">—</div>
+            <div class="kpi-lbl">Total Spent</div>
+          </div>
+        </div>
+
+        <div class="stitle">Active Trip</div>
+        <div id="dash-trip-hero">
+          <div style="color:var(--mut);font-size:.85rem;padding:1rem 0">Loading trip data...</div>
+        </div>
+
+        <div class="action-strip" id="dash-actions" style="margin-bottom:1.2rem"></div>
+
+        <div class="stitle" style="margin-top:1.5rem">Recent Transactions</div>
+        <div class="txn-list" id="dash-txns">
+          <div style="color:var(--mut);font-size:.82rem;padding:.5rem 0">Loading...</div>
+        </div>
+
+        <div class="ai-box">
+          <span class="ai-ico">🤖</span>
+          <div>
+            <div class="ai-title">AI Budget Insight</div>
+            <div class="ai-body" id="dash-ai-insight">Analysing your trip spending...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MY TRIPS ── -->
+      <section id="page-trips" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">My Trips 🗺️</div>
+            <div class="ph-sub">All your journeys</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="nav('create')">+ New Trip</button>
+        </div>
+        <div id="trips-list">
+          <div style="color:var(--mut);font-size:.85rem">Loading...</div>
+        </div>
+      </section>
+
+      <!-- ── CREATE TRIP ── -->
+      <section id="page-create" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">➕ New <span>Trip</span></div>
+            <div class="ph-sub">Set up a group travel wallet</div>
+          </div>
+        </div>
+        <div class="create-layout">
+          <div>
+            <div class="stitle">Trip Details</div>
+            <div class="fg"><label>Trip Name *</label><input id="ct-name" placeholder="e.g. Goa Weekend Getaway"
+                maxlength="50" /></div>
+            <div class="fg"><label>Destination *</label><input id="ct-dest" placeholder="e.g. Goa, India" /></div>
+            <div class="frow">
+              <div class="fg"><label>Start Date *</label><input type="date" id="ct-start" /></div>
+              <div class="fg"><label>End Date *</label><input type="date" id="ct-end" /></div>
+            </div>
+            <div class="fg"><label>Total Budget (₹) *</label><input type="number" id="ct-budget" value="50000"
+                min="1000" step="1000" /></div>
+            <div class="fg"><label>Withdraw Consent Limit (₹)</label><input type="number" id="ct-limit" value="5000"
+                min="100" step="500" />
+              <div style="font-size:.7rem;color:var(--mut);margin-top:.3rem">Withdrawals above this need group approval
+              </div>
+            </div>
+            <div class="fg"><label>Trip Emoji</label>
+              <select id="ct-emoji">
+                <option>🏔️</option>
+                <option>🏖️</option>
+                <option>🏕️</option>
+                <option>🏯</option>
+                <option>🌴</option>
+                <option>✈️</option>
+                <option>🚂</option>
+                <option>🚢</option>
+                <option>🗺️</option>
+              </select>
+            </div>
+            <div class="fg"><label>Group Members</label>
+              <div style="display:flex;flex-direction:column;gap:.4rem" id="member-checkboxes">
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem"><input type="checkbox"
+                    value="rahul" checked> Rahul Sharma (Admin)</label>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem"><input type="checkbox"
+                    value="priya" checked> Priya Sharma</label>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem"><input type="checkbox"
+                    value="arjun" checked> Arjun Mehta</label>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem"><input type="checkbox"
+                    value="ananya" checked> Ananya Singh</label>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="createTrip()" id="ct-btn">🚀 Create Trip & Wallet</button>
+            <div id="ct-err" style="color:var(--err);font-size:.8rem;margin-top:.5rem"></div>
+          </div>
+          <div>
+            <div class="preview-card">
+              <div style="font-size:.68rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.6px">
+                Preview</div>
+              <div style="font-size:2.5rem;margin:.5rem 0" id="prev-emoji">✈️</div>
+              <div style="font-size:1.1rem;font-weight:800" id="prev-name">Your New Trip</div>
+              <div style="font-size:.78rem;color:rgba(255,255,255,.55);margin-top:3px" id="prev-dest">Destination</div>
+              <div style="font-size:.72rem;color:rgba(255,255,255,.4);margin-top:3px" id="prev-dates">Select dates</div>
+              <div style="font-size:1.6rem;font-weight:900;margin-top:.8rem" id="prev-budget">₹50,000</div>
+              <div style="font-size:.68rem;color:rgba(255,255,255,.45)">Trip Budget</div>
+            </div>
+            <div
+              style="background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:1.1rem;margin-top:.9rem">
+              <div style="font-size:.8rem;font-weight:700;margin-bottom:.7rem">How it works</div>
+              <div style="font-size:.76rem;color:var(--mut);line-height:2">
+                🔹 Each member adds contribution to wallet<br>
+                🔹 All payments auto-tagged as Trip Expense<br>
+                🔹 Withdrawals above limit need consent<br>
+                🔹 AI tracks budget & gives insights<br>
+                🔹 Scan QR to pay & auto-log expense<br>
+                🔹 End trip to see final settlement
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SHARED WALLET ── -->
+      <section id="page-wallet" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">Shared Wallet 👛</div>
+            <div class="ph-sub" id="wallet-trip-name">Loading...</div>
+          </div>
+        </div>
+        <div class="wallet-hero">
+          <div class="wh-top">
+            <div>
+              <div class="wh-lbl">AVAILABLE BALANCE</div>
+              <div class="wh-bal" id="wh-bal">₹—</div>
+              <div class="wh-chips">
+                <span class="wh-chip" id="wh-contributed">Contributed: ₹—</span>
+                <span class="wh-chip" id="wh-limit">Limit: ₹—</span>
+              </div>
+            </div>
+            <div style="font-size:2.2rem;opacity:.5">✈️</div>
+          </div>
+          <div class="wh-act">
+            <button class="btn btn-primary" onclick="openM('addFundsM')">+ Add Funds</button>
+            <button class="btn btn-secondary" onclick="openM('withdrawM')">↑ Withdraw</button>
+            <button class="btn btn-secondary" onclick="openM('qrPayM')">📷 Scan & Pay</button>
+          </div>
+        </div>
+
+        <div id="consent-sec" class="hidden">
+          <div class="stitle">⚠️ Pending Consent Requests</div>
+          <div id="consent-list"></div>
+        </div>
+
+        <div class="stitle" style="margin-top:1.3rem">Contributors</div>
+        <div id="contrib-list"></div>
+
+        <div class="stitle" style="margin-top:1.3rem">Contribution Chart</div>
+        <div class="cbar-wrap" id="cbar-chart"></div>
+      </section>
+
+      <!-- ── TRANSACTIONS ── -->
+      <section id="page-txns" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">Transactions 💳</div>
+            <div class="ph-sub">All trip expenses</div>
+          </div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <button class="btn btn-secondary btn-sm" onclick="openM('qrPayM')">📷 Scan QR</button>
+            <button class="btn btn-primary btn-sm" onclick="openM('addTxnM')">+ Add Expense</button>
+          </div>
+        </div>
+        <div class="txn-filters">
+          <select id="fCat" onchange="renderTxns()">
+            <option value="all">All Categories</option>
+            <option>Hotel</option>
+            <option>Travel</option>
+            <option>Food</option>
+            <option>Adventure</option>
+            <option>Shopping</option>
+            <option>Medical</option>
+            <option>Activities</option>
+            <option>Misc</option>
+          </select>
+          <label class="tog-lbl"><input type="checkbox" id="fTrip" onchange="renderTxns()"><span
+              class="togslider"></span>Trip Only</label>
+        </div>
+        <div class="txn-sum" id="txn-sum"></div>
+        <div class="txn-list" id="txn-list"></div>
+      </section>
+
+      <!-- ── AI REPORTS ── -->
+      <section id="page-reports" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">AI Reports 📊</div>
+            <div class="ph-sub">Budget intelligence</div>
+          </div>
+          <div class="hbadge ai">🤖 AI POWERED</div>
+        </div>
+        <div class="rtabs">
+          <button class="rtab active" onclick="rTab(this,'rB')">Budget</button>
+          <button class="rtab" onclick="rTab(this,'rS')">Per Person</button>
+          <button class="rtab" onclick="rTab(this,'rBi')">Next Bills</button>
+          <button class="rtab" onclick="rTab(this,'rI')">AI Insights</button>
+        </div>
+        <div id="rB" class="rpane active">
+          <div class="cgrid">
+            <div class="ccrd">
+              <div class="ctitle">Category Breakdown</div>
+              <div id="donut-wrap" class="donut-area"></div>
+            </div>
+            <div class="ccrd">
+              <div class="ctitle">% of Total Budget</div>
+              <div id="cat-bars"></div>
+            </div>
+          </div>
+        </div>
+        <div id="rS" class="rpane">
+          <div class="split-grid" id="split-grid"></div>
+          <div class="ccrd">
+            <div class="ctitle">Paid by Member</div>
+            <div id="person-bars"></div>
+          </div>
+        </div>
+        <div id="rBi" class="rpane">
+          <div class="bills-card" id="bills-list"></div>
+        </div>
+        <div id="rI" class="rpane">
+          <div id="ins-list"></div>
+        </div>
+      </section>
+
+      <!-- ── AI ADVISOR ── -->
+      <section id="page-advisor" class="page">
+        <div class="ph">
+          <div>
+            <div class="ph-title">AI Advisor 🤖</div>
+            <div class="ph-sub">Gemini-powered travel finance assistant</div>
+          </div>
+        </div>
+        <div class="adv-layout">
+          <div class="chat-panel">
+            <div class="chat-msgs" id="chat-msgs"></div>
+            <div class="chat-btm">
+              <div class="qprompts">
+                <button class="qbtn" onclick="qSend('Budget kaisa hai?')">💰 Budget check</button>
+                <button class="qbtn" onclick="qSend('Expense split batao')">🤝 Split</button>
+                <button class="qbtn" onclick="qSend('Paisa bachane ke tips batao')">💡 Savings tips</button>
+                <button class="qbtn" onclick="qSend('Manali mein kya karna chahiye?')">🗺️ Manali tips</button>
+              </div>
+              <div class="chat-row">
+                <input type="text" id="chatIn" placeholder="Apna sawaal poochho..."
+                  onkeydown="if(event.key==='Enter')sendChat()" />
+                <button class="chat-send" onclick="sendChat()">➤</button>
+              </div>
+            </div>
+          </div>
+          <div class="adv-sb">
+            <div class="stitle">Trip Context</div>
+            <div class="ctx-card" id="adv-ctx">Loading...</div>
+            <div class="stitle">Capabilities</div>
+            <div class="cap-item"><span>💰</span> Budget Analysis</div>
+            <div class="cap-item"><span>🤝</span> Expense Splitting</div>
+            <div class="cap-item"><span>🗺️</span> Local Tips (India)</div>
+            <div class="cap-item"><span>📊</span> Spending Trends</div>
+            <div class="cap-item"><span>🔮</span> Bill Forecasting</div>
+            <div class="cap-item"><span>💡</span> Savings Coach</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div><!-- /appShell -->
+
+  <!-- ════════════════ MODALS ════════════════ -->
+
+  <!-- QR Scan & Pay -->
+  <div id="qrPayM" class="moverlay hidden" onclick="closeMO(event,'qrPayM')">
+    <div class="mbox">
+      <div class="mtitle">📷 Scan QR & Pay</div>
+      <div class="qr-area">
+        <div class="qr-frame">
+          <video id="qr-video" autoplay muted playsinline></video>
+          <div class="qr-corner qrc-tl"></div>
+          <div class="qr-corner qrc-tr"></div>
+          <div class="qr-corner qrc-bl"></div>
+          <div class="qr-corner qrc-br"></div>
+          <div class="scan-line"></div>
+          <canvas id="qr-canvas" style="display:none"></canvas>
+        </div>
+        <div id="qr-status" style="font-size:.8rem;color:var(--mut)">Camera starting... point at any UPI QR</div>
+        <div id="upi-result-box" class="upi-result hidden">
+          <div class="upi-name" id="upi-name-show">—</div>
+          <div class="upi-masked" id="upi-masked-show">—</div>
+          <div style="font-size:.7rem;color:var(--mut);margin-top:.3rem">✅ UPI ID safely masked — not stored</div>
+        </div>
+      </div>
+      <div id="qr-pay-form" class="hidden" style="margin-top:.9rem">
+        <div class="fg"><label>Amount (₹)</label><input type="number" id="qrAmt" value="500" min="1" /></div>
+        <div class="fg"><label>Category</label>
+          <select id="qrCat">
+            <option>Food</option>
+            <option>Hotel</option>
+            <option>Travel</option>
+            <option>Shopping</option>
+            <option>Activities</option>
+            <option>Medical</option>
+            <option>Misc</option>
+          </select>
+        </div>
+        <div class="fg"><label>Note (optional)</label><input id="qrNote" placeholder="e.g. Lunch at café" /></div>
+        <label class="ttog"><input type="checkbox" id="qrIsTrip" checked><span>✈️ Tag as Trip Expense</span></label>
+      </div>
+      <div class="mact">
+        <button class="btn btn-secondary" onclick="stopQR();closeM('qrPayM')">Cancel</button>
+        <button class="btn btn-primary hidden" id="qr-pay-btn" onclick="doQRPay()">Pay & Log ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Funds -->
+  <div id="addFundsM" class="moverlay hidden" onclick="closeMO(event,'addFundsM')">
+    <div class="mbox">
+      <div class="mtitle">💰 Add Funds to Wallet</div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" id="afAmt" value="5000" min="100" /></div>
+      <div class="fg"><label>Added by</label><input type="text" id="afBy" readonly /></div>
+      <div class="mact">
+        <button class="btn btn-secondary" onclick="closeM('addFundsM')">Cancel</button>
+        <button class="btn btn-primary" onclick="addFunds()">Add Funds ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Withdraw -->
+  <div id="withdrawM" class="moverlay hidden" onclick="closeMO(event,'withdrawM')">
+    <div class="mbox">
+      <div class="mtitle">↑ Withdraw from Wallet</div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" id="wdAmt" value="2000" min="100"
+          oninput="checkWithdrawLimit(this.value)" /></div>
+      <div class="fg"><label>Purpose</label><input id="wdReason" placeholder="e.g. Hotel deposit" /></div>
+      <div class="cnote" id="wd-cnote">⚠️ Amount exceeds consent limit — group approval will be requested!</div>
+      <div class="mact">
+        <button class="btn btn-secondary" onclick="closeM('withdrawM')">Cancel</button>
+        <button class="btn btn-primary" onclick="doWithdraw()">Request ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Transaction -->
+  <div id="addTxnM" class="moverlay hidden" onclick="closeMO(event,'addTxnM')">
+    <div class="mbox">
+      <div class="mtitle">➕ Add Expense</div>
+      <div class="fg"><label>Description *</label><input id="tDesc" placeholder="e.g. Dinner at Café 1947" /></div>
+      <div class="frow">
+        <div class="fg"><label>Amount (₹)</label><input type="number" id="tAmt" value="500" min="1" /></div>
+        <div class="fg"><label>Type</label><select id="tType">
+            <option value="debit">💸 Debit</option>
+            <option value="credit">💚 Credit</option>
+          </select></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Category</label><select id="tCat">
+            <option>Food</option>
+            <option>Hotel</option>
+            <option>Travel</option>
+            <option>Adventure</option>
+            <option>Shopping</option>
+            <option>Medical</option>
+            <option>Activities</option>
+            <option>Misc</option>
+          </select></div>
+        <div class="fg"><label>Paid By</label><input id="tBy" readonly /></div>
+      </div>
+      <label class="ttog"><input type="checkbox" id="tIsTrip" checked><span>✈️ Tag as Trip Expense</span></label>
+      <div class="mact">
+        <button class="btn btn-secondary" onclick="closeM('addTxnM')">Cancel</button>
+        <button class="btn btn-primary" onclick="addTxn()">Add ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Trip Confirm -->
+  <div id="endTripM" class="moverlay hidden" onclick="closeMO(event,'endTripM')">
+    <div class="mbox">
+      <div class="mtitle">🏁 End Trip</div>
+      <div style="font-size:.88rem;color:var(--mut);margin-bottom:.8rem">Are you sure you want to end this trip? This
+        will mark it as <b>Completed</b> and generate the final settlement.</div>
+      <div id="end-trip-settlement"
+        style="background:var(--bg4);border:1px solid var(--bdr);border-radius:12px;padding:.9rem;font-size:.82rem;margin-bottom:.8rem">
+      </div>
+      <div class="mact">
+        <button class="btn btn-secondary" onclick="closeM('endTripM')">Cancel</button>
+        <button class="btn btn-danger" onclick="doEndTrip()">End Trip ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden"></div>
+
+  <script src="config.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>

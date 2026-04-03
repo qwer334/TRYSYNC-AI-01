@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TripSync AI — Smart Group Travel</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --blue:#00b9f5; --navy:#002970; --dark:#0a2a4a;
+  --sky:#e8f6ff; --red:#e53935; --green:#00c853;
+  --amber:#ffab00; --surface:#f0f7ff; --text:#0a2a4a;
+  --muted:#5a7a99; --border:#d0e8f8;
+  --r:18px; --rs:10px;
+  --sh:0 4px 24px rgba(0,50,120,.10);
+  --shl:0 12px 48px rgba(0,50,120,.18);
+  --spring:all .32s cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Space Grotesk',sans-serif;background:#d6ecff;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px;}
+.phone{width:390px;min-height:840px;background:#fff;border-radius:40px;box-shadow:0 32px 80px rgba(0,40,120,.22),0 0 0 8px #002970;overflow:hidden;position:relative;display:flex;flex-direction:column;z-index:1;}
+.web-mode-btn{position:fixed;top:20px;right:20px;background:var(--navy);color:#fff;padding:10px 20px;border-radius:30px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:var(--shl);transition:var(--spring);z-index:100;border:2px solid var(--blue);display:flex;align-items:center;gap:8px;text-decoration:none;}
+.web-mode-btn:hover{background:var(--blue);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,185,245,.4);}
+.status-bar{background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 20px 6px;font-size:11px;font-weight:700;flex-shrink:0;position:relative;}
+.notch{width:80px;height:8px;background:#000;border-radius:10px;position:absolute;left:50%;transform:translateX(-50%);top:8px;}
+.top-nav{background:var(--navy);padding:10px 16px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.paytm-logo{font-family:'Nunito',sans-serif;font-size:22px;font-weight:900;color:#fff;}
+.paytm-logo span{color:var(--blue);}
+.nav-icon{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:var(--spring);}
+.nav-icon:hover{background:rgba(0,185,245,.3);transform:scale(1.15);}
+.trip-mode-bar{background:linear-gradient(135deg,#001f5e,#002970,#003d8f);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,185,245,.25);flex-shrink:0;}
+.trip-icon{font-size:18px;animation:pulse 2s ease infinite;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.trip-mode-label{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:13px;}
+.toggle-wrap{display:flex;align-items:center;gap:8px;}
+.toggle-label{font-size:11px;color:#7fb8e8;font-weight:600;}
+.toggle{width:46px;height:24px;background:var(--blue);border-radius:12px;position:relative;cursor:pointer;transition:background .3s;box-shadow:0 0 12px rgba(0,185,245,.5);}
+.toggle::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;right:3px;transition:var(--spring);box-shadow:0 2px 6px rgba(0,0,0,.2);}
+.toggle.off{background:#445;box-shadow:none;}
+.toggle.off::after{right:auto;left:3px;}
+.content{flex:1;overflow-y:auto;background:var(--surface);scrollbar-width:none;}
+.content::-webkit-scrollbar{display:none;}
+.screen{display:none;padding:16px;animation:fadeUp .4s ease both;}
+.screen.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes shimmer{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
+
+/* USER CARD */
+.user-card{background:linear-gradient(135deg,#002970,#005bbb);border-radius:var(--r);padding:16px;color:#fff;margin-bottom:14px;box-shadow:var(--shl);position:relative;overflow:hidden;}
+.user-card::before{content:'';position:absolute;width:160px;height:160px;background:rgba(0,185,245,.12);border-radius:50%;right:-40px;top:-40px;}
+.upi-badge{display:inline-flex;align-items:center;background:rgba(0,185,245,.2);border:1px solid rgba(0,185,245,.4);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--blue);margin-top:4px;}
+.quick-stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:12px;}
+.qs-item{text-align:center;}
+.qs-val{font-size:15px;font-weight:800;color:#fff;}
+.qs-label{font-size:9px;opacity:.65;text-transform:uppercase;letter-spacing:.5px;}
+
+/* ACTIONS */
+.action-grid{background:#fff;border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:var(--sh);}
+.action-row{display:flex;justify-content:space-around;}
+.action-btn{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:8px 10px;border-radius:var(--rs);transition:var(--spring);flex:1;}
+.action-btn:hover{background:var(--sky);transform:translateY(-3px);}
+.action-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;transition:var(--spring);}
+.action-btn:hover .action-icon{transform:scale(1.15) rotate(-8deg);}
+.action-label{font-size:10px;font-weight:600;color:var(--text);}
+
+/* TRIP CARD */
+.trip-card{background:#fff;border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:var(--sh);cursor:pointer;transition:var(--spring);border:2px solid transparent;}
+.trip-card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:var(--shl);}
+.trip-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.trip-avatar{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#00b9f5,#0052cc);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.live-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;animation:blink 1.5s ease infinite;}
+.live-dot{width:6px;height:6px;background:#fff;border-radius:50%;}
+.budget-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.budget-bar{height:8px;background:#e0ecf8;border-radius:4px;overflow:hidden;}
+.budget-fill{height:100%;background:linear-gradient(90deg,#00b9f5,#0052cc);border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1);position:relative;}
+.budget-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:20px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4));animation:shimmer 1.8s ease infinite;}
+.budget-pct{text-align:right;font-size:12px;font-weight:700;color:var(--blue);margin-top:4px;}
+.member-pills{display:flex;}
+.mpill{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#005bbb,#0094d6);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;margin-left:-6px;transition:var(--spring);}
+.mpill:first-child{margin-left:0;}
+.mpill:hover{transform:translateY(-4px) scale(1.1);z-index:10;}
+
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.section-title{font-size:14px;font-weight:800;color:var(--text);}
+.section-link{font-size:12px;color:var(--blue);font-weight:600;cursor:pointer;}
+.page-title{font-size:18px;font-weight:900;font-family:'Nunito',sans-serif;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* EXPENSE ITEMS */
+.expense-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.expense-item{background:#fff;border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,40,120,.07);transition:var(--spring);animation:fadeUp .4s ease both;}
+.expense-item:hover{transform:translateX(4px);box-shadow:var(--sh);}
+.exp-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+
+/* STAGGER */
+.stagger>*:nth-child(1){animation-delay:.05s}.stagger>*:nth-child(2){animation-delay:.10s}.stagger>*:nth-child(3){animation-delay:.15s}.stagger>*:nth-child(4){animation-delay:.20s}.stagger>*:nth-child(5){animation-delay:.25s}.stagger>*:nth-child(6){animation-delay:.30s}.stagger>*:nth-child(7){animation-delay:.35s}
+
+/* ── WALLET ── */
+.wallet-card{background:linear-gradient(135deg,#001845,#003080);border-radius:var(--r);padding:18px;color:#fff;margin-bottom:14px;box-shadow:var(--shl);position:relative;overflow:hidden;}
+.wallet-card::before{content:'';position:absolute;width:220px;height:220px;background:radial-gradient(circle,rgba(0,185,245,.15) 0%,transparent 70%);bottom:-60px;right:-60px;border-radius:50%;}
+.wbal{font-size:38px;font-weight:900;font-family:'Nunito',sans-serif;margin:4px 0 2px;transition:all .5s ease;}
+.wallet-btns{display:flex;gap:10px;margin-bottom:16px;}
+.wbtn{flex:1;padding:10px;border-radius:var(--rs);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:var(--spring);font-family:'Space Grotesk',sans-serif;}
+.wbtn-add{background:var(--blue);color:#fff;}
+.wbtn-add:hover{background:#00a8e0;transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,185,245,.45);}
+.wbtn-withdraw{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);}
+.wbtn-withdraw:hover{background:rgba(255,255,255,.22);transform:translateY(-2px);}
+.c-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.contrib-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+
+/* ── MODAL ── */
+.modal-overlay{position:absolute;inset:0;background:rgba(0,10,40,.72);z-index:100;display:none;align-items:flex-end;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;animation:fadeUp .3s ease both;}
+.modal-box{background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 28px;width:100%;max-height:90%;overflow-y:auto;}
+.modal-handle{width:40px;height:4px;background:#d0e8f8;border-radius:2px;margin:0 auto 16px;}
+.modal-title{font-size:17px;font-weight:900;font-family:'Nunito',sans-serif;color:var(--text);margin-bottom:16px;}
+.modal-label{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase;display:block;}
+.modal-input{width:100%;padding:12px 14px 12px 28px;border:2px solid var(--border);border-radius:var(--rs);font-size:15px;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--text);outline:none;transition:border .2s;}
+.modal-input:focus{border-color:var(--blue);}
+.modal-input-rel{position:relative;margin-bottom:6px;}
+.modal-prefix{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:700;color:var(--muted);}
+.modal-note{font-size:10px;margin-top:4px;min-height:14px;}
+.msel-row{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.msel-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);border:2px solid var(--border);cursor:pointer;transition:var(--spring);}
+.msel-item.sel{border-color:var(--blue);background:var(--sky);}
+.msel-item:hover{border-color:var(--blue);}
+.msel-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.msel-name{font-size:13px;font-weight:700;color:var(--text);}
+.msel-upi{font-size:10px;color:var(--muted);}
+.msel-amt{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);}
+.msel-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);margin-left:6px;transition:var(--spring);flex-shrink:0;}
+.msel-item.sel .msel-check{background:var(--blue);border-color:var(--blue);}
+.qa-row{display:flex;gap:7px;margin-bottom:14px;}
+.qa-chip{flex:1;padding:8px 0;border-radius:8px;background:var(--surface);text-align:center;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer;transition:var(--spring);border:2px solid transparent;}
+.qa-chip:hover{border-color:var(--blue);background:var(--sky);}
+.modal-btn{width:100%;padding:13px;border-radius:var(--rs);font-size:13px;font-weight:800;cursor:pointer;border:none;font-family:'Space Grotesk',sans-serif;transition:var(--spring);}
+.btn-blue{background:var(--blue);color:#fff;margin-bottom:8px;}
+.btn-blue:hover{background:#00a8e0;box-shadow:0 6px 20px rgba(0,185,245,.4);}
+.btn-red{background:#ffebee;color:var(--red);margin-bottom:8px;}
+.btn-red:hover{background:#ffcdd2;}
+.btn-cancel{background:#fff;color:var(--muted);border:2px solid var(--border);}
+.btn-cancel:hover{border-color:var(--muted);}
+
+/* ── SPLIT SCREEN ── */
+.split-card{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--sh);}
+.split-tabs{display:flex;background:var(--surface);border-radius:var(--rs);padding:3px;margin-bottom:16px;gap:3px;}
+.split-tab{flex:1;padding:8px 0;border-radius:8px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;color:var(--muted);transition:all .25s;}
+.split-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(0,41,112,.25);}
+.split-content{display:none;}
+.split-content.active{display:block;animation:fadeUp .3s ease both;}
+.bb-summary{background:linear-gradient(135deg,#002970,#005bbb);border-radius:var(--rs);padding:14px;color:#fff;margin-bottom:14px;}
+.bb-sum-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.bb-sum-label{font-size:11px;opacity:.7;}
+.bb-sum-val{font-size:14px;font-weight:800;}
+.prog-track{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;margin-top:6px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#ffab00,#e53935);border-radius:5px;transition:width 1.2s ease;}
+.bb-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+.bb-row:last-child{border-bottom:none;}
+.bb-label{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.bb-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.bb-pct{font-size:10px;color:var(--muted);}
+.ps-row{display:flex;gap:8px;margin-bottom:14px;}
+.ps-item{flex:1;background:var(--surface);border-radius:var(--rs);padding:10px;text-align:center;transition:var(--spring);}
+.ps-item:hover{background:#d8eeff;transform:translateY(-2px);}
+.ps-avatar{width:36px;height:36px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.ps-name{font-size:11px;font-weight:700;color:var(--text);}
+.ps-amount{font-size:14px;font-weight:900;font-family:'Nunito',sans-serif;}
+.ps-diff{font-size:9px;font-weight:600;margin-top:2px;padding:2px 6px;border-radius:10px;display:inline-block;}
+.diff-over{background:#ffebee;color:var(--red);}
+.diff-under{background:#fff8e1;color:var(--amber);}
+.diff-ok{background:#e8f5e9;color:var(--green);}
+.bar-row{margin-bottom:8px;}
+.bar-label-row{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px;}
+.bar-track{height:10px;background:var(--surface);border-radius:5px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:5px;transition:width 1.4s cubic-bezier(.4,0,.2,1);}
+.settle-summary{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border-radius:var(--rs);padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.settle-item{background:#fff;border-radius:var(--rs);padding:13px 14px;margin-bottom:8px;box-shadow:0 2px 10px rgba(0,40,120,.07);display:flex;align-items:center;gap:10px;transition:var(--spring);}
+.settle-item:hover{box-shadow:var(--sh);}
+.settle-btn{padding:7px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:none;font-family:'Space Grotesk',sans-serif;transition:var(--spring);}
+.settle-btn-pend{background:#fff3e0;color:#e65100;}
+.settle-btn-pend:hover{background:#ffe0b2;}
+.settled-badge{display:flex;align-items:center;gap:5px;color:var(--green);font-size:11px;font-weight:700;}
+
+/* ALERTS */
+.alert-card{border-radius:var(--rs);padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;transition:var(--spring);}
+.alert-card:hover{transform:translateX(4px);}
+.alert-warn{background:#fff8e1;border-left:4px solid var(--amber);}
+.alert-info{background:#e8f4ff;border-left:4px solid var(--blue);}
+.alert-msg{font-size:11px;color:var(--text);font-weight:500;line-height:1.5;}
+.alert-time{font-size:10px;color:var(--muted);margin-top:4px;}
+
+/* CRED CARDS */
+.cred-card{background:linear-gradient(135deg,#001845,#003080);border-radius:var(--r);padding:14px 16px;color:#fff;margin-bottom:10px;position:relative;overflow:hidden;transition:var(--spring);animation:fadeUp .4s ease both;}
+.cred-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,40,130,.35);}
+.cred-card::before{content:'';position:absolute;width:120px;height:120px;background:radial-gradient(circle,rgba(0,185,245,.18) 0%,transparent 70%);right:-20px;top:-20px;border-radius:50%;}
+.cred-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.cred-field label{font-size:9px;opacity:.5;text-transform:uppercase;letter-spacing:1px;display:block;}
+.cred-field span{font-size:13px;font-weight:700;color:#e8f4ff;}
+.cred-pin{display:inline-flex;gap:4px;margin-top:2px;}
+.pin-dot{width:8px;height:8px;background:var(--blue);border-radius:50%;box-shadow:0 0 6px rgba(0,185,245,.6);}
+.pin-reveal{font-size:10px;color:var(--blue);cursor:pointer;font-weight:700;text-decoration:underline;margin-left:6px;}
+
+/* BOTTOM NAV */
+.bottom-nav{background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 12px;flex-shrink:0;}
+.bnav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 14px;border-radius:var(--rs);transition:var(--spring);position:relative;}
+.bnav-btn:hover{background:var(--sky);}
+.bnav-btn.active .bnav-icon,.bnav-btn.active .bnav-label{color:var(--blue);}
+.bnav-icon{font-size:22px;color:#9ab5cc;transition:all .25s;}
+.bnav-btn:hover .bnav-icon{color:var(--blue);transform:translateY(-2px);}
+.bnav-label{font-size:10px;font-weight:700;color:#9ab5cc;}
+.bnav-dot{position:absolute;top:4px;right:10px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid #fff;animation:blink 1.5s infinite;}
+.scan-fab{position:absolute;bottom:66px;left:50%;transform:translateX(-50%);width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#00b9f5,#0052cc);box-shadow:0 6px 20px rgba(0,92,204,.45);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;transition:var(--spring);z-index:10;border:3px solid #fff;}
+.scan-fab:hover{transform:translateX(-50%) scale(1.12) rotate(-10deg);}
+.chart-card{background:linear-gradient(160deg,#001845,#002560);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shl);color:#fff;}
+.legend{flex:1;display:flex;flex-direction:column;gap:5px;}
+.legend-item{display:flex;align-items:center;gap:6px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.legend-label{font-size:11px;flex:1;}
+.legend-amt{font-size:11px;font-weight:700;}
+.autopay-item{background:#fff;border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,40,120,.07);margin-bottom:8px;transition:var(--spring);}
+.autopay-item:hover{transform:translateX(4px);}
+.ap-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;}
+.ap-pend{background:#fff3e0;color:#e65100;}
+.toast{position:absolute;bottom:78px;left:16px;right:16px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;font-size:12px;font-weight:700;text-align:center;z-index:200;display:none;animation:fadeUp .3s ease both;box-shadow:0 8px 24px rgba(0,40,120,.35);}
+</style>
+</head>
+<body>
+<a href="index.html" class="web-mode-btn">🌐 Web Mode →</a>
+<div class="phone">
+  <div class="status-bar"><div class="notch"></div><span>9:41</span><span>▲▲▲ ᯤ 🔋</span></div>
+  <div class="top-nav">
+    <div class="paytm-logo">TRIP<span>SYNC</span> AI</div>
+    <div style="display:flex;gap:12px;"><div class="nav-icon">🔔</div><div class="nav-icon">👤</div></div>
+  </div>
+  <div class="trip-mode-bar">
+    <div class="trip-mode-label"><span class="trip-icon">🚗</span><span id="tripModeText">Trip Mode — Manali Escape</span></div>
+    <div class="toggle-wrap"><span class="toggle-label" id="toggleLabel">ON</span><div class="toggle" id="tripToggle"></div></div>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <div class="user-card">
+        <div style="font-size:12px;opacity:.75;margin-bottom:2px">Welcome back,</div>
+        <div style="font-size:18px;font-weight:800;font-family:'Nunito',sans-serif">Rahul Sharma 🙌</div>
+        <div class="upi-badge">⚡ 9810098100@tripsync</div>
+        <div class="quick-stats">
+          <div class="qs-item"><div class="qs-val">3</div><div class="qs-label">Trips</div></div>
+          <div class="qs-item"><div class="qs-val">4</div><div class="qs-label">Members</div></div>
+          <div class="qs-item"><div class="qs-val" id="homeWalletStat">₹30,000</div><div class="qs-label">Wallet</div></div>
+          <div class="qs-item"><div class="qs-val">₹70,000</div><div class="qs-label">Spent</div></div>
+        </div>
+      </div>
+      <div class="action-grid">
+        <div class="action-row">
+          <div class="action-btn" onclick="switchScreen('scan')"><div class="action-icon" style="background:#e3f4ff">📷</div><div class="action-label">Scan & Pay</div></div>
+          <div class="action-btn" onclick="switchScreen('wallet')"><div class="action-icon" style="background:#e6fff2">👛</div><div class="action-label">Wallet</div></div>
+          <div class="action-btn" onclick="switchScreen('splits')"><div class="action-icon" style="background:#fff3e0">📊</div><div class="action-label">Split</div></div>
+          <div class="action-btn" onclick="switchScreen('alerts')"><div class="action-icon" style="background:#f3e5f5">🤖</div><div class="action-label">AI Alerts</div></div>
+        </div>
+      </div>
+      <div class="section-head"><div class="section-title">Active Trip</div><div class="section-link" onclick="switchScreen('trip')">See details →</div></div>
+      <div class="trip-card" onclick="switchScreen('trip')">
+        <div class="trip-header">
+          <div class="trip-avatar">🏔️</div>
+          <div><div style="font-weight:800;font-size:14px;color:var(--text)">Manali Family Escape</div><div style="font-size:11px;color:var(--muted)">📍 Manali, HP · May 20–30, 2025</div></div>
+          <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+        </div>
+        <div><div class="budget-labels"><span>Spent: ₹70,000</span><span>Budget: ₹1,00,000</span></div>
+        <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:0%"></div></div>
+        <div class="budget-pct" id="budgetPct">0%</div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+          <div class="member-pills">
+            <div class="mpill">RS</div>
+            <div class="mpill" style="background:linear-gradient(135deg,#f39c12,#e67e22)">JU</div>
+            <div class="mpill" style="background:linear-gradient(135deg,#22c55e,#16a34a)">AM</div>
+            <div class="mpill" style="background:linear-gradient(135deg,#ec4899,#be185d)">AS</div>
+          </div>
+          <span style="font-size:11px;color:var(--muted)" id="homeRemaining">₹30,000 remaining</span>
+        </div>
+      </div>
+      <div class="section-head"><div class="section-title">Recent Expenses</div><div class="section-link" onclick="switchScreen('expenses')">View all →</div></div>
+      <div class="expense-list stagger">
+        <div class="expense-item"><div class="exp-icon" style="background:#e3f4ff">🏨</div><div><div style="font-size:13px;font-weight:700">Hotel Snowflake (3N)</div><div style="font-size:10px;color:var(--muted)">Hotel · Rahul · Wallet</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹18,000</div><div style="font-size:10px;color:var(--muted)">May 20</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#e8f5e9">🚌</div><div><div style="font-size:13px;font-weight:700">Delhi–Manali Volvo</div><div style="font-size:10px;color:var(--muted)">Travel · Priya · Wallet</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹10,700</div><div style="font-size:10px;color:var(--muted)">May 19</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#fff3e0">🧗</div><div><div style="font-size:13px;font-weight:700">Solang Valley Trek</div><div style="font-size:10px;color:var(--muted)">Adventure · Rahul</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹8,600</div><div style="font-size:10px;color:var(--muted)">May 22</div></div></div>
+      </div>
+      <div class="section-head"><div class="section-title">Upcoming Autopay</div></div>
+      <div class="autopay-item"><span style="font-size:22px">🏠</span><div><div style="font-size:13px;font-weight:700">Airbnb Booking Balance</div><div style="font-size:10px;color:var(--amber);font-weight:600">Due May 22</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹4,500</div><span class="ap-badge ap-pend">Pending</span></div></div>
+      <div class="autopay-item"><span style="font-size:22px">🚌</span><div><div style="font-size:13px;font-weight:700">Return Bus Tickets</div><div style="font-size:10px;color:var(--amber);font-weight:600">Due May 28</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹3,200</div><span class="ap-badge ap-pend">Pending</span></div></div>
+      <div style="height:10px"></div>
+    </div>
+
+    <!-- WALLET -->
+    <div class="screen" id="screen-wallet">
+      <div class="page-title">👛 Group Wallet</div>
+      <div class="wallet-card">
+        <div style="font-size:10px;opacity:.6;letter-spacing:1.5px;text-transform:uppercase">AVAILABLE BALANCE</div>
+        <div class="wbal" id="walletBal">₹30,000</div>
+        <div style="font-size:11px;opacity:.55;margin-bottom:10px">Total Contributed: <span id="totalContrib">₹1,00,000</span> · Limit/txn: ₹5,000</div>
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <span style="background:rgba(0,185,245,.15);border:1px solid rgba(0,185,245,.3);border-radius:20px;padding:3px 10px;font-size:10px;color:var(--blue);font-weight:600">🔒 Multi-Sig Active</span>
+          <span style="background:rgba(0,185,245,.15);border:1px solid rgba(0,185,245,.3);border-radius:20px;padding:3px 10px;font-size:10px;color:var(--blue);font-weight:600">⚡ N−1 Approval</span>
+        </div>
+        <div class="wallet-btns">
+          <button class="wbtn wbtn-add" onclick="openModal('add')">+ Add Funds</button>
+          <button class="wbtn wbtn-withdraw" onclick="openModal('withdraw')">↓ Withdraw</button>
+        </div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.5;margin-bottom:8px">Contributors</div>
+        <div class="contrib-item stagger">
+          <div class="c-avatar" style="background:linear-gradient(135deg,#00b9f5,#005bbb)">RS</div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:700">Rahul Sharma</div><div style="font-size:10px;opacity:.5">9810098100@tripsync</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:800;color:var(--blue)" id="cRS">₹22,040</div><div style="font-size:10px;opacity:.5">Admin</div></div>
+        </div>
+        <div class="contrib-item">
+          <div class="c-avatar" style="background:linear-gradient(135deg,#e53935,#b71c1c)">PS</div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:700">Priya Sharma</div><div style="font-size:10px;opacity:.5">9810043211@tripsync</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:800;color:var(--blue)" id="cPS">₹11,900</div></div>
+        </div>
+        <div class="contrib-item">
+          <div class="c-avatar" style="background:linear-gradient(135deg,#ff8f00,#e65100)">AM</div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:700">Arjun Mehta</div><div style="font-size:10px;opacity:.5">9871234567@tripsync</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:800;color:var(--blue)" id="cAM">₹9,200</div></div>
+        </div>
+        <div class="contrib-item" style="border-bottom:none">
+          <div class="c-avatar" style="background:linear-gradient(135deg,#388e3c,#1b5e20)">SK</div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:700">Sneha Kapoor</div><div style="font-size:10px;opacity:.5">9899988777@tripsync</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:800;color:var(--blue)" id="cSK">₹9,200</div></div>
+        </div>
+      </div>
+      <div class="alert-card alert-info" style="margin-bottom:14px">
+        <span style="font-size:20px;flex-shrink:0">🤖</span>
+        <div><div class="alert-msg">Multi-Sig active: Transactions >₹5,000 need 3/4 member approval before processing.</div></div>
+      </div>
+      <div class="section-head"><div class="section-title">Transaction History</div></div>
+      <div id="txHistory"><div style="text-align:center;padding:16px;font-size:12px;color:var(--muted)">No transactions yet</div></div>
+      <div style="height:10px"></div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="screen" id="screen-expenses">
+      <div class="page-title">🧾 All Expenses</div>
+      <div class="chart-card">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin-bottom:4px">BY CATEGORY</div>
+        <div style="font-size:24px;font-weight:900;font-family:'Nunito',sans-serif">₹52,340</div>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:12px">
+          <svg width="120" height="120" viewBox="0 0 120 120" style="flex-shrink:0">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#112244" stroke-width="22"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#00b9f5" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d1" style="transition:all 1.2s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#0052cc" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d2" style="transition:all 1.2s .12s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#7c4dff" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d3" style="transition:all 1.2s .24s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#ff6d00" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d4" style="transition:all 1.2s .36s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#ffab00" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d5" style="transition:all 1.2s .48s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#00c853" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d6" style="transition:all 1.2s .60s ease"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#e53935" stroke-width="22" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 60 60)" id="d7" style="transition:all 1.2s .72s ease"/>
+            <text x="60" y="56" text-anchor="middle" fill="white" font-size="11" font-weight="900" font-family="Nunito,sans-serif">₹52,340</text>
+            <text x="60" y="70" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="8">Spent</text>
+          </svg>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#00b9f5"></div><div class="legend-label">Hotel</div><div class="legend-amt">₹18,000</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#0052cc"></div><div class="legend-label">Travel</div><div class="legend-amt">₹10,700</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#7c4dff"></div><div class="legend-label">Adventure</div><div class="legend-amt">₹8,600</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ff6d00"></div><div class="legend-label">Food</div><div class="legend-amt">₹4,040</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ffab00"></div><div class="legend-label">Shopping</div><div class="legend-amt">₹9,200</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00c853"></div><div class="legend-label">Activities</div><div class="legend-amt">₹600</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#e53935"></div><div class="legend-label">Medical</div><div class="legend-amt">₹1,200</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="expense-list stagger">
+        <div class="expense-item"><div class="exp-icon" style="background:#e3f4ff">🏨</div><div><div style="font-size:13px;font-weight:700">Hotel Snowflake (3N)</div><div style="font-size:10px;color:var(--muted)">Hotel · RS · Wallet</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹18,000</div><div style="font-size:10px;color:var(--muted)">May 20</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#e8f5e9">🚌</div><div><div style="font-size:13px;font-weight:700">Delhi–Manali Volvo</div><div style="font-size:10px;color:var(--muted)">Travel · PS · Wallet</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹10,700</div><div style="font-size:10px;color:var(--muted)">May 19</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#fff3e0">🧗</div><div><div style="font-size:13px;font-weight:700">Solang Valley Trek</div><div style="font-size:10px;color:var(--muted)">Adventure · RS</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹8,600</div><div style="font-size:10px;color:var(--muted)">May 22</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#fce4ec">🛍️</div><div><div style="font-size:13px;font-weight:700">Mall Road Shopping</div><div style="font-size:10px;color:var(--muted)">Shopping · SK</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹9,200</div><div style="font-size:10px;color:var(--muted)">May 24</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#e8f5e9">🍽️</div><div><div style="font-size:13px;font-weight:700">Group Dinners</div><div style="font-size:10px;color:var(--muted)">Food · AM</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹4,040</div><div style="font-size:10px;color:var(--muted)">May 21</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#f3e5f5">🚕</div><div><div style="font-size:13px;font-weight:700">Rohtang Taxi</div><div style="font-size:10px;color:var(--muted)">Activities · PS</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹600</div><div style="font-size:10px;color:var(--muted)">May 23</div></div></div>
+        <div class="expense-item"><div class="exp-icon" style="background:#ffebee">💊</div><div><div style="font-size:13px;font-weight:700">Pharmacy</div><div style="font-size:10px;color:var(--muted)">Medical · AM · Personal</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800">₹1,200</div><div style="font-size:10px;color:var(--muted)">May 22</div></div></div>
+      </div>
+      <div style="height:10px"></div>
+    </div>
+
+    <!-- SPLITS -->
+    <div class="screen" id="screen-splits">
+      <div class="page-title">📊 Per-Person Split</div>
+      <div class="split-card">
+        <div class="split-tabs">
+          <div class="split-tab active" id="tab-btn-budget" onclick="setSplitTab('budget')">Budget</div>
+          <div class="split-tab" id="tab-btn-person" onclick="setSplitTab('person')">Per Person</div>
+          <div class="split-tab" id="tab-btn-settle" onclick="setSplitTab('settle')">Settlement</div>
+        </div>
+
+        <!-- TAB: Budget Breakdown -->
+        <div class="split-content active" id="tab-budget">
+          <div class="bb-summary">
+            <div class="bb-sum-row"><span class="bb-sum-label">Total Budget</span><span class="bb-sum-val">₹85,000</span></div>
+            <div class="bb-sum-row"><span class="bb-sum-label">Total Spent</span><span class="bb-sum-val">₹52,340</span></div>
+            <div class="bb-sum-row"><span class="bb-sum-label">Remaining</span><span class="bb-sum-val">₹32,660</span></div>
+            <div class="prog-track"><div class="prog-fill" id="bbProgress" style="width:0%"></div></div>
+            <div style="text-align:right;font-size:10px;color:rgba(255,255,255,.6);margin-top:4px" id="bbPct">0% used</div>
+          </div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#00b9f5"></div>Hotel</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#00b9f5">₹18,000</div><div class="bb-pct">34.4%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#0052cc"></div>Travel</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#0052cc">₹10,700</div><div class="bb-pct">20.4%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#7c4dff"></div>Adventure</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#7c4dff">₹8,600</div><div class="bb-pct">16.4%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#ffab00"></div>Shopping ⚠️</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#ffab00">₹9,200</div><div class="bb-pct">17.6%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#ff6d00"></div>Food</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#ff6d00">₹4,040</div><div class="bb-pct">7.7%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#00c853"></div>Activities</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#00c853">₹600</div><div class="bb-pct">1.1%</div></div></div>
+          <div class="bb-row"><div class="bb-label"><div class="bb-dot" style="background:#e53935"></div>Medical</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:#e53935">₹1,200</div><div class="bb-pct">2.3%</div></div></div>
+          <div style="margin-top:10px;padding:10px;background:var(--surface);border-radius:var(--rs);font-size:11px;color:var(--muted)">🤖 AI: Shopping 3% above benchmark. At current rate, budget exhausts May 27 — 3 days early.</div>
+        </div>
+
+        <!-- TAB: Per Person -->
+        <div class="split-content" id="tab-person">
+          <div class="ps-row">
+            <div class="ps-item">
+              <div class="ps-avatar" style="background:linear-gradient(135deg,#00b9f5,#005bbb)">RS</div>
+              <div class="ps-name">Rahul</div>
+              <div class="ps-amount" style="color:var(--red)">₹22,040</div>
+              <div class="ps-diff diff-over">↑ overpaid ₹9,955</div>
+            </div>
+            <div class="ps-item">
+              <div class="ps-avatar" style="background:linear-gradient(135deg,#e53935,#b71c1c)">PS</div>
+              <div class="ps-name">Priya</div>
+              <div class="ps-amount" style="color:var(--amber)">₹11,900</div>
+              <div class="ps-diff diff-under">↓ under ₹1,185</div>
+            </div>
+            <div class="ps-item">
+              <div class="ps-avatar" style="background:linear-gradient(135deg,#ff8f00,#e65100)">AM</div>
+              <div class="ps-name">Arjun</div>
+              <div class="ps-amount" style="color:var(--amber)">₹9,200</div>
+              <div class="ps-diff diff-under">↓ under ₹3,885</div>
+            </div>
+            <div class="ps-item">
+              <div class="ps-avatar" style="background:linear-gradient(135deg,#388e3c,#1b5e20)">SK</div>
+              <div class="ps-name">Sneha</div>
+              <div class="ps-amount" style="color:var(--green)">₹9,200</div>
+              <div class="ps-diff diff-ok">✓ settled</div>
+            </div>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px">Paid by each member</div>
+          <div class="bar-row"><div class="bar-label-row"><span>Rahul Sharma</span><span>₹22,040</span></div><div class="bar-track"><div class="bar-fill" id="barRS" style="width:0%;background:linear-gradient(90deg,#00b9f5,#005bbb)"></div></div></div>
+          <div class="bar-row"><div class="bar-label-row"><span>Priya Sharma</span><span>₹11,900</span></div><div class="bar-track"><div class="bar-fill" id="barPS" style="width:0%;background:linear-gradient(90deg,#ff6b6b,#cc0000)"></div></div></div>
+          <div class="bar-row"><div class="bar-label-row"><span>Arjun Mehta</span><span>₹9,200</span></div><div class="bar-track"><div class="bar-fill" id="barAM" style="width:0%;background:linear-gradient(90deg,#ffc107,#ff8c00)"></div></div></div>
+          <div class="bar-row"><div class="bar-label-row"><span>Sneha Kapoor</span><span>₹9,200</span></div><div class="bar-track"><div class="bar-fill" id="barSK" style="width:0%;background:linear-gradient(90deg,#66bb6a,#2e7d32)"></div></div></div>
+          <div style="margin-top:12px;padding:10px;background:var(--surface);border-radius:var(--rs)">
+            <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px">📐 Fair Share per person</div>
+            <div style="font-size:12px;color:var(--muted)">₹52,340 ÷ 4 members = <strong style="color:var(--text)">₹13,085 each</strong></div>
+          </div>
+        </div>
+
+        <!-- TAB: Settlement -->
+        <div class="split-content" id="tab-settle">
+          <div class="settle-summary" id="settleSummaryBox">
+            <div style="font-size:22px">💡</div>
+            <div style="font-size:12px;font-weight:700;color:#1b5e20;line-height:1.5" id="settleSummaryText">2 settlements pending · ₹5,070 to transfer</div>
+          </div>
+          <!-- PS row -->
+          <div class="settle-item" id="settle-row-PS">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:700">Priya Sharma</div>
+              <div style="font-size:10px;color:var(--muted)">owes → Rahul Sharma</div>
+            </div>
+            <div style="text-align:right;margin-right:10px">
+              <div style="font-size:15px;font-weight:900;font-family:'Nunito',sans-serif;color:var(--red)" id="settle-amt-PS">₹1,185</div>
+            </div>
+            <button class="settle-btn settle-btn-pend" id="settle-btn-PS" onclick="settleUp('PS')">Settle via UPI</button>
+          </div>
+          <!-- AM row -->
+          <div class="settle-item" id="settle-row-AM">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:700">Arjun Mehta</div>
+              <div style="font-size:10px;color:var(--muted)">owes → Rahul Sharma</div>
+            </div>
+            <div style="text-align:right;margin-right:10px">
+              <div style="font-size:15px;font-weight:900;font-family:'Nunito',sans-serif;color:var(--red)" id="settle-amt-AM">₹3,885</div>
+            </div>
+            <button class="settle-btn settle-btn-pend" id="settle-btn-AM" onclick="settleUp('AM')">Settle via UPI</button>
+          </div>
+          <!-- SK row — already settled -->
+          <div class="settle-item" style="opacity:.55">
+            <div style="flex:1"><div style="font-size:12px;font-weight:700">Sneha Kapoor</div><div style="font-size:10px;color:var(--green)">No dues</div></div>
+            <div class="settled-badge">✅ Settled</div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="modal-btn btn-blue" style="padding:10px;font-size:12px" onclick="settleAll()">⚡ Settle All & Close Trip</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="screen" id="screen-alerts">
+      <div class="page-title">🤖 AI Budget Alerts</div>
+      <div class="stagger">
+        <div class="alert-card alert-warn"><span style="font-size:20px;flex-shrink:0">⚠️</span><div><div class="alert-msg">Shopping is <strong>17.6%</strong> of total spend — 3% above benchmark. Consider limiting remaining shopping budget.</div><div class="alert-time">Today, 2:30 PM</div></div></div>
+        <div class="alert-card alert-info"><span style="font-size:20px;flex-shrink:0">💡</span><div><div class="alert-msg">Rahul has overpaid ₹9,955. Auto-settlement will trigger at trip end (May 30).</div><div class="alert-time">Today, 11:00 AM</div></div></div>
+        <div class="alert-card alert-info"><span style="font-size:20px;flex-shrink:0">📅</span><div><div class="alert-msg">Autopay: Airbnb balance <strong>₹4,500</strong> due May 22. Wallet balance sufficient ✓</div><div class="alert-time">Yesterday, 6:00 PM</div></div></div>
+        <div class="alert-card alert-warn"><span style="font-size:20px;flex-shrink:0">📉</span><div><div class="alert-msg">At current burn rate, budget exhausted by May 27 — 3 days early. AI suggests cutting ₹800/day.</div><div class="alert-time">Yesterday, 12:00 PM</div></div></div>
+        <div class="alert-card alert-info"><span style="font-size:20px;flex-shrink:0">🎉</span><div><div class="alert-msg">Trip Story generating! Share your Manali Financial Wrap after May 30.</div><div class="alert-time">May 20</div></div></div>
+      </div>
+    </div>
+
+
+    <!-- SCAN -->
+    <div class="screen" id="screen-scan">
+      <div class="page-title">📷 Scan & Pay</div>
+      <div style="background:#fff;border-radius:var(--r);padding:20px;text-align:center;box-shadow:var(--sh)">
+        <div style="width:200px;height:200px;margin:0 auto 16px;border-radius:16px;background:#000;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+          <div style="color:white;font-size:12px;opacity:.7">QR Scanner Active</div>
+          <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--blue);box-shadow:0 0 12px var(--blue);animation:scan 2s linear infinite"></div>
+        </div>
+        <style>@keyframes scan{0%{top:0}100%{top:200px}}</style>
+        <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px">Paying from: Group Wallet</div>
+        <div style="font-size:12px;color:var(--muted)">Auto-tagged to Manali Family Escape</div>
+        <div style="margin-top:14px;font-size:11px;background:var(--surface);padding:10px;border-radius:var(--rs)">💡 Spends above ₹5,000 need 3/4 member approval</div>
+      </div>
+    </div>
+
+    <!-- TRIP -->
+    <div class="screen" id="screen-trip">
+      <div class="page-title">🏔️ Manali Family Escape</div>
+      <div style="background:#fff;border-radius:var(--r);padding:14px;box-shadow:var(--sh);margin-bottom:14px">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+          <div><div style="font-size:18px;font-weight:900;color:var(--blue)">4</div><div style="font-size:10px;color:var(--muted)">Members</div></div>
+          <div><div style="font-size:18px;font-weight:900;color:var(--blue)">7</div><div style="font-size:10px;color:var(--muted)">Expenses</div></div>
+          <div><div style="font-size:18px;font-weight:900;color:var(--green)">10</div><div style="font-size:10px;color:var(--muted)">Days Left</div></div>
+        </div>
+        <div style="margin-top:12px"><div class="budget-labels"><span>₹70,000 spent</span><span>₹1,00,000 budget</span></div><div class="budget-bar"><div class="budget-fill" style="width:70%"></div></div><div class="budget-pct">70% used</div></div>
+      </div>
+      <div class="alert-card alert-info"><span style="font-size:20px;flex-shrink:0">🎉</span><div><div class="alert-msg">Your <strong>Trip Financial Story</strong> is generating! Share after May 30 via TripSync.</div></div></div>
+    </div>
+
+  </div><!-- end .content -->
+
+  <div class="scan-fab" onclick="switchScreen('scan')">📷</div>
+  <div class="bottom-nav">
+    <div class="bnav-btn active" id="nav-home" onclick="switchScreen('home')"><div class="bnav-icon">🏠</div><div class="bnav-label">Home</div></div>
+    <div class="bnav-btn" id="nav-wallet" onclick="switchScreen('wallet')"><div class="bnav-icon">👛</div><div class="bnav-label">Wallet</div></div>
+    <div class="bnav-btn" id="nav-expenses" onclick="switchScreen('expenses')"><div class="bnav-icon">🧾</div><div class="bnav-label">Expenses</div></div>
+    <div class="bnav-btn" id="nav-splits" onclick="switchScreen('splits')"><div class="bnav-icon">📊</div><div class="bnav-label">Splits</div></div>
+  </div>
+
+  <!-- ADD FUNDS MODAL -->
+  <div class="modal-overlay" id="modal-add" onclick="if(event.target===this)closeModal('add')">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-title">➕ Add Funds to Group Wallet</div>
+      <label class="modal-label">Select Member Contributing</label>
+      <div class="msel-row" id="addMemberRows"></div>
+      <label class="modal-label">Quick Amount</label>
+      <div class="qa-row">
+        <div class="qa-chip" onclick="setAddAmt(1000)">₹1,000</div>
+        <div class="qa-chip" onclick="setAddAmt(2000)">₹2,000</div>
+        <div class="qa-chip" onclick="setAddAmt(5000)">₹5,000</div>
+        <div class="qa-chip" onclick="setAddAmt(10000)">₹10,000</div>
+      </div>
+      <label class="modal-label">Enter Amount (₹)</label>
+      <div class="modal-input-rel">
+        <span class="modal-prefix">₹</span>
+        <input class="modal-input" id="addAmtInput" type="number" min="1" max="100000" placeholder="0" oninput="onAddAmtChange()"/>
+      </div>
+      <div class="modal-note" id="addAmtNote" style="color:var(--muted)"></div>
+      <div style="height:12px"></div>
+      <button class="modal-btn btn-blue" onclick="confirmAdd()">Confirm & Add via UPI</button>
+      <button class="modal-btn btn-cancel" onclick="closeModal('add')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL -->
+  <div class="modal-overlay" id="modal-withdraw" onclick="if(event.target===this)closeModal('withdraw')">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-title">↓ Withdraw from Wallet</div>
+      <div style="background:#fff8e1;border-radius:var(--rs);padding:10px 12px;margin-bottom:14px;font-size:11px;color:#5d4037;font-weight:500">⚠️ Withdrawals >₹5,000 require N−1 approval (3 of 4 members).</div>
+      <label class="modal-label">Withdraw to</label>
+      <div class="msel-row" id="wdMemberRows"></div>
+      <label class="modal-label">Amount — Available: <span id="availBal" style="color:var(--blue);font-weight:700">₹30,000</span></label>
+      <div class="modal-input-rel">
+        <span class="modal-prefix">₹</span>
+        <input class="modal-input" id="wdAmtInput" type="number" min="1" placeholder="0" oninput="onWdAmtChange()"/>
+      </div>
+      <div class="modal-note" id="wdAmtNote" style="color:var(--muted)"></div>
+      <div style="height:12px"></div>
+      <button class="modal-btn btn-red" onclick="confirmWithdraw()">Request Withdrawal</button>
+      <button class="modal-btn btn-cancel" onclick="closeModal('withdraw')">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div><!-- end .phone -->
+
+<script>
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+// CANONICAL DATA (matches db.js exactly)
+// Pool: ₹1,00,000 (25k × 4) | Spent: ₹70,000 | Balance: ₹30,000
+const S = {
+  walletBal: 30000,
+  totalContrib: 100000,
+  // Paid: Rahul 29k, Priya Sharma 17k, Arjun 9k, Ananya 15k = 70k
+  // Unequal contributions summing to 100k
+  contrib: { RS:35000, PS:25000, AM:22000, AS:18000 },
+  names:    { RS:'Rahul Sharma', PS:'Priya Sharma', AM:'Arjun Mehta', AS:'Ananya Singh' },
+  upis:     { RS:'9810098100@tripsync', PS:'9811122333@tripsync', AM:'9871234567@tripsync', AS:'9899988777@tripsync' },
+  avatarBg: { RS:'linear-gradient(135deg,#00b9f5,#0052cc)', PS:'linear-gradient(135deg,#f43f5e,#fb7185)', AM:'linear-gradient(135deg,#22c55e,#16a34a)', AS:'linear-gradient(135deg,#ec4899,#be185d)' },
+  settled:   { PS:false, AM:false },
+  settleAmts:{ PS:2500,  AM:2500 },
+  txLog: [],
+  addMember: 'RS',
+  wdMember:  'RS'
+};
+
+// ══════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════
+const SCREENS = ['home','wallet','expenses','splits','alerts','scan','trip'];
+const NAV_MAP = {home:'nav-home',wallet:'nav-wallet',expenses:'nav-expenses',splits:'nav-splits'};
+
+function switchScreen(name) {
+  SCREENS.forEach(s=>{const e=document.getElementById('screen-'+s);if(e)e.classList.remove('active');});
+  const t=document.getElementById('screen-'+name);
+  if(t){t.classList.remove('active');void t.offsetWidth;t.classList.add('active');}
+  Object.values(NAV_MAP).forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('active');});
+  if(NAV_MAP[name])document.getElementById(NAV_MAP[name]).classList.add('active');
+  if(name==='home')setTimeout(animateBudgetBar,200);
+  if(name==='splits')setTimeout(()=>{animateBBProgress();animateBars();},200);
+  if(name==='expenses')setTimeout(animateDonut,200);
+  if(name==='wallet'){buildMemberRows('add');buildMemberRows('withdraw');renderTxLog();}
+}
+
+// ══════════════════════════════════════════════════
+//  SPLIT TABS
+// ══════════════════════════════════════════════════
+function setSplitTab(tab) {
+  ['budget','person','settle'].forEach(t=>{
+    document.getElementById('tab-btn-'+t).classList.toggle('active',t===tab);
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='person') setTimeout(animateBars,100);
+  if(tab==='budget') setTimeout(animateBBProgress,100);
+}
+
+// ══════════════════════════════════════════════════
+//  ANIMATIONS
+// ══════════════════════════════════════════════════
+function animateBudgetBar(){
+  const f=document.getElementById('budgetFill'),p=document.getElementById('budgetPct');
+  if(f)f.style.width='70%';
+  if(p){let n=0;const t=setInterval(()=>{n=Math.min(n+1,70);p.textContent=n+'%';if(n>=70)clearInterval(t);},18);}
+}
+function animateBBProgress(){
+  const f=document.getElementById('bbProgress'),p=document.getElementById('bbPct');
+  if(f)f.style.width='70%';
+  if(p){let n=0;const t=setInterval(()=>{n=Math.min(n+1,70);p.textContent=n+'% used';if(n>=70)clearInterval(t);},18);}
+}
+function animateBars(){
+  setTimeout(()=>{
+    document.getElementById('barRS').style.width='100%';
+    document.getElementById('barPS').style.width='54%';
+    document.getElementById('barAM').style.width='42%';
+    document.getElementById('barSK').style.width='42%';
+  },100);
+}
+function animateDonut(){
+  const total=52340,vals=[18000,10700,8600,4040,9200,600,1200],C=289;
+  let cum=0;
+  setTimeout(()=>{
+    vals.forEach((v,i)=>{
+      const arc=(v/total)*C,el=document.getElementById('d'+(i+1));
+      if(el){el.setAttribute('stroke-dasharray',arc+' '+(C-arc));el.setAttribute('stroke-dashoffset',-cum);}
+      cum+=arc;
+    });
+  },100);
+}
+
+// ══════════════════════════════════════════════════
+//  MEMBER SELECTOR ROWS
+// ══════════════════════════════════════════════════
+function buildMemberRows(mode) {
+  const container=document.getElementById(mode==='add'?'addMemberRows':'wdMemberRows');
+  if(!container)return;
+  const selected=mode==='add'?S.addMember:S.wdMember;
+  container.innerHTML=['RS','PS','AM','AS'].map(k=>`
+    <div class="msel-item${k===selected?' sel':''}" id="${mode}sel-${k}" onclick="selectMember('${mode}','${k}')">
+      <div class="msel-avatar" style="background:${S.avatarBg[k]}">${k}</div>
+      <div><div class="msel-name">${S.names[k]}</div><div class="msel-upi">${S.upis[k]}</div></div>
+      <div class="msel-amt">₹${S.contrib[k].toLocaleString('en-IN')}</div>
+      <div class="msel-check${k===selected?' ':''}" id="${mode}chk-${k}" style="${k===selected?'background:var(--blue);border-color:var(--blue)':''}"></div>
+    </div>`).join('');
+}
+
+function selectMember(mode,k){
+  if(mode==='add') S.addMember=k; else S.wdMember=k;
+  ['RS','PS','AM','AS'].forEach(m=>{
+    const row=document.getElementById(mode+'sel-'+m);
+    const chk=document.getElementById(mode+'chk-'+m);
+    if(row) row.classList.toggle('sel',m===k);
+    if(chk){chk.style.background=m===k?'var(--blue)':'';chk.style.borderColor=m===k?'var(--blue)':'';}
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════════
+function openModal(type){
+  document.getElementById('modal-'+type).classList.add('open');
+  if(type==='add'){document.getElementById('addAmtInput').value='';document.getElementById('addAmtNote').textContent='';}
+  if(type==='withdraw'){document.getElementById('wdAmtInput').value='';document.getElementById('wdAmtNote').textContent='';document.getElementById('availBal').textContent='₹'+S.walletBal.toLocaleString('en-IN');}
+  buildMemberRows(type==='add'?'add':'withdraw');
+}
+function closeModal(type){document.getElementById('modal-'+type).classList.remove('open');}
+
+function setAddAmt(v){document.getElementById('addAmtInput').value=v;onAddAmtChange();}
+
+function onAddAmtChange(){
+  const v=parseInt(document.getElementById('addAmtInput').value)||0;
+  const el=document.getElementById('addAmtNote');
+  if(!v){el.textContent='';return;}
+  if(v>100000){el.style.color='var(--red)';el.textContent='⚠️ Max ₹1,00,000 per transaction';return;}
+  el.style.color='var(--green)';el.textContent='✓ ₹'+v.toLocaleString('en-IN')+' will be credited to wallet';
+}
+
+function onWdAmtChange(){
+  const v=parseInt(document.getElementById('wdAmtInput').value)||0;
+  const el=document.getElementById('wdAmtNote');
+  if(!v){el.textContent='';return;}
+  if(v>S.walletBal){el.style.color='var(--red)';el.textContent='⚠️ Insufficient balance (₹'+S.walletBal.toLocaleString('en-IN')+')';return;}
+  if(v>5000){el.style.color='var(--amber)';el.textContent='⚠️ >₹5,000: requires 3/4 member approval';return;}
+  el.style.color='var(--green)';el.textContent='✓ Withdrawal will be processed immediately';
+}
+
+function confirmAdd(){
+  const amt=parseInt(document.getElementById('addAmtInput').value)||0;
+  if(!amt||amt<=0){showToast('❌ Enter a valid amount');return;}
+  if(amt>100000){showToast('❌ Max ₹1,00,000');return;}
+  const m=S.addMember;
+  S.walletBal+=amt; S.totalContrib+=amt; S.contrib[m]+=amt;
+  S.txLog.unshift({type:'add',member:m,amt,time:now(),utr:'UTR'+Date.now().toString().slice(-10)});
+  refreshWalletUI(); closeModal('add');
+  showToast('✅ ₹'+amt.toLocaleString('en-IN')+' added by '+S.names[m]);
+}
+
+function confirmWithdraw(){
+  const amt=parseInt(document.getElementById('wdAmtInput').value)||0;
+  if(!amt||amt<=0){showToast('❌ Enter a valid amount');return;}
+  if(amt>S.walletBal){showToast('❌ Insufficient wallet balance');return;}
+  const m=S.wdMember;
+  if(amt>5000){
+    S.txLog.unshift({type:'approval',member:m,amt,time:now(),utr:'APR'+Date.now().toString().slice(-8)});
+    closeModal('withdraw'); renderTxLog();
+    showToast('🔒 Approval request sent to 3 members for ₹'+amt.toLocaleString('en-IN'));
+    return;
+  }
+  S.walletBal-=amt; S.contrib[m]=Math.max(0,S.contrib[m]-amt);
+  S.txLog.unshift({type:'withdraw',member:m,amt,time:now(),utr:'UTR'+Date.now().toString().slice(-10)});
+  refreshWalletUI(); closeModal('withdraw');
+  showToast('✅ ₹'+amt.toLocaleString('en-IN')+' withdrawn to '+S.names[m]);
+}
+
+function refreshWalletUI(){
+  document.getElementById('walletBal').textContent='₹'+S.walletBal.toLocaleString('en-IN');
+  document.getElementById('totalContrib').textContent='₹'+S.totalContrib.toLocaleString('en-IN');
+  document.getElementById('availBal').textContent='₹'+S.walletBal.toLocaleString('en-IN');
+  ['RS','PS','AM','AS'].forEach(k=>{const e=document.getElementById('c'+k);if(e)e.textContent='₹'+S.contrib[k].toLocaleString('en-IN');});
+  document.getElementById('homeWalletStat').textContent='₹'+S.walletBal.toLocaleString('en-IN');
+  document.getElementById('homeRemaining').textContent='₹'+(100000-70000).toLocaleString('en-IN')+' remaining';
+  buildMemberRows('add'); buildMemberRows('withdraw');
+  renderTxLog();
+}
+
+function renderTxLog(){
+  const c=document.getElementById('txHistory'); if(!c)return;
+  if(!S.txLog.length){c.innerHTML='<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted)">No transactions yet</div>';return;}
+  c.innerHTML=S.txLog.slice(0,8).map(tx=>{
+    const add=tx.type==='add',appr=tx.type==='approval';
+    const col=appr?'var(--amber)':(add?'var(--green)':'var(--red)');
+    const icon=appr?'🔒':(add?'↑':'↓');
+    const sign=appr?'':(add?'+':'-');
+    const bg=appr?'#fff8e1':(add?'#e8f5e9':'#ffebee');
+    return`<div class="expense-item"><div class="exp-icon" style="background:${bg};font-size:18px">${icon}</div><div><div style="font-size:13px;font-weight:700">${appr?'Approval Request':(add?'Funds Added':'Withdrawal')}</div><div style="font-size:10px;color:var(--muted)">${S.names[tx.member]} · ${tx.utr} · ${tx.time}</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:14px;font-weight:800;color:${col}">${sign}₹${tx.amt.toLocaleString('en-IN')}</div><div style="font-size:10px;color:var(--muted)">${appr?'Pending':'Done'}</div></div></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  SETTLEMENT
+// ══════════════════════════════════════════════════
+function settleUp(member){
+  if(S.settled[member])return;
+  S.settled[member]=true;
+  const amt=S.settleAmts[member];
+  const row=document.getElementById('settle-row-'+member);
+  if(row){
+    row.style.opacity='0.6';
+    row.innerHTML=`
+      <div style="flex:1"><div style="font-size:12px;font-weight:700">${S.names[member]}</div><div style="font-size:10px;color:var(--muted)">paid → Rahul Sharma</div></div>
+      <div style="margin-right:10px"><div style="font-size:15px;font-weight:900;font-family:'Nunito',sans-serif;color:var(--green)">₹${amt.toLocaleString('en-IN')}</div></div>
+      <div class="settled-badge">✅ Settled</div>`;
+  }
+  updateSettleSummary();
+  showToast('✅ ₹'+amt.toLocaleString('en-IN')+' settled! UPI transfer sent to Rahul.');
+}
+
+function settleAll(){
+  ['PS','AM'].forEach(k=>{if(!S.settled[k])settleUp(k);});
+  setTimeout(()=>showToast('🎉 All settlements complete! Trip closing...'),700);
+}
+
+function updateSettleSummary(){
+  const pending=Object.keys(S.settleAmts).filter(k=>!S.settled[k]);
+  const total=pending.reduce((s,k)=>s+S.settleAmts[k],0);
+  const el=document.getElementById('settleSummaryText');
+  const box=document.getElementById('settleSummaryBox');
+  if(el){
+    if(!pending.length){el.textContent='🎉 All settlements complete!';if(box)box.style.background='linear-gradient(135deg,#e8f5e9,#c8e6c9)';}
+    else el.textContent=pending.length+' settlement'+(pending.length>1?'s':'')+' pending · ₹'+total.toLocaleString('en-IN')+' to transfer';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  TRIP MODE TOGGLE
+// ══════════════════════════════════════════════════
+document.getElementById('tripToggle').addEventListener('click',function(){
+  this.classList.toggle('off');
+  document.getElementById('toggleLabel').textContent=this.classList.contains('off')?'OFF':'ON';
+  document.getElementById('tripModeText').textContent=this.classList.contains('off')?'Trip Mode — Off':'Trip Mode — Manali Escape';
+});
+
+// ══════════════════════════════════════════════════
+//  PIN REVEAL
+// ══════════════════════════════════════════════════
+function togglePin(id,color){
+  const el=document.getElementById(id),pin=el.getAttribute('data-pin');
+  const dots=el.querySelector('.cred-pin'),rev=el.querySelector('.pin-reveal');
+  if(rev.textContent==='reveal'){
+    dots.innerHTML=`<span style="font-size:16px;font-weight:900;letter-spacing:3px;color:#e8f4ff">${pin}</span>`;
+    rev.textContent='hide';
+  } else {
+    dots.innerHTML=[0,0,0,0].map(()=>`<div class="pin-dot" style="background:${color||'var(--blue)'}"></div>`).join('');
+    rev.textContent='reveal';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════
+let toastT;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.style.display='block';
+  clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',3200);
+}
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function now(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+window.onload=()=>{
+  animateBudgetBar();
+  buildMemberRows('add');
+  buildMemberRows('withdraw');
+};
+</script>
+</body>
+</html>
